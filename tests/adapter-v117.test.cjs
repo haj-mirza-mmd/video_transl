@@ -1,0 +1,30 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const adapter = fs.readFileSync(path.join(root, 'web-ai-adapter.js'), 'utf8');
+const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const content = fs.readFileSync(path.join(root, 'content.js'), 'utf8');
+const ai = fs.readFileSync(path.join(root, 'ai.js'), 'utf8');
+
+const wait = adapter.slice(adapter.indexOf('async function waitForResponse('), adapter.indexOf('function candidateSignature('));
+// مسیر نشانگر باید پیش از هر خوانش وضعیت تولید (دکمه‌ی توقف/برچسب‌های کلاس) باشد و به آن‌ها وابسته نباشد.
+assert.ok(wait.indexOf('hasCompletionMarker(latest') < wait.indexOf('generationState()'), 'نشانگر پایان بر دکمه‌ی توقف مقدم است');
+assert.match(wait, /MARKER_SETTLE_MS/);
+assert.doesNotMatch(wait.slice(wait.indexOf('hasCompletionMarker(latest'), wait.indexOf('const state = generationState()')), /state\.active/, 'تحویل با نشانگر به state.active وابسته نیست');
+assert.match(wait, /STALL_MS/, 'سقف سکوت متن وجود دارد');
+assert.match(wait, /hints\.onPartial/, 'متن جزئی حین تولید گزارش می‌شود');
+assert.match(adapter, /function startAsyncJob\(message\)/);
+assert.match(adapter, /ytsub_job:/);
+assert.match(adapter, /setInterval\(\(\) => \{ if \(!finished\)/, 'ضربان قلب job');
+assert.match(adapter, /message\.type === 'YT_WEB_AI_V10_REQUEST' && message\.async === true/);
+assert.doesNotMatch(adapter.slice(adapter.indexOf('async function startFreshThread('), adapter.indexOf('function extractNewAssistantText')), /throw new Error\('فرمان گفتگوی تازه/, 'گفتگوی تازه هرگز خط لوله را نمی‌بندد');
+assert.doesNotMatch(adapter.slice(adapter.indexOf('function hasBusyAssistantMarker')), /thinking\|loading-response/, 'کلاس‌های عمومی thinking/loading دیگر «در حال تولید» حساب نمی‌شوند');
+assert.match(adapter, /submissionAttempted && !payload\.async/, 'خطای یک درخواست دیگر تا Reload کل ارسال‌ها را قفل نمی‌کند');
+assert.match(background, /async function webAIDispatch\(message\)/);
+assert.match(background, /msg\.type === 'webAIDispatch'/);
+assert.match(ai, /type: 'webAIDispatch'/);
+assert.match(ai, /AI_JOB_HEARTBEAT_MS/);
+assert.match(ai, /onPartial: onStream/);
+assert.match(content, /chunk\.st === 3 && \(chunk\.revive \|\| 0\) < 8/, 'بلوک شکست‌خورده خودکار احیا می‌شود');
+console.log('adapter-v117: all assertions passed');

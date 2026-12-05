@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">文A</div>
+    <div class="ttl">مترجم زیرنویس ویدیوهای وب</div>
+    <label class="sw big"><input type="checkbox" id="enabled"><i></i></label>
+  </header>
+
+  <section class="stats">
+    <div><b id="stTotal">0</b><span>لغت ذخیره‌شده</span></div>
+    <div><b id="stDue">0</b><span>موعد مرور</span></div>
+    <div><b id="stMastered">0</b><span>یادگرفته‌شده</span></div>
+  </section>
+
+  <button id="universalMedia" class="primary secondary">🌐 فعال‌سازی روی همه سایت‌ها و MIT OCW</button>
+  <div id="universalStatus" class="permission-status">برای شناسایی ویدیوهای وب، دسترسی اختیاری همه سایت‌ها را فعال کنید.</div>
+  <button id="openStudy" class="primary" style="background:#7b1fa2">🧠 استودیو هوش مصنوعی (خلاصه و آزمون)</button>
+  <button id="openVocab" class="primary">📚 لغات من، مرور و آزمون</button>
+
+  <section>
+    <label class="row">زبان ترجمه
+      <select id="tl"></select>
+    </label>
+    <label class="row">زبان اصلی زیرنویس
+      <select id="srcLang">
+        <option value="track">تشخیص از خود زیرنویس</option>
+        <option value="en">همیشه انگلیسی</option>
+      </select>
+    </label>
+    <details class="translation-settings" open>
+      <summary>ترجمه‌ی هوشمند و زمینه‌ی دوره</summary>
+      <label class="field">موتور ترجمه
+        <select id="translationEngine">
+          <option value="google">Google Translate — سریع</option>
+          <option value="ai">هوش مصنوعی — ترجمه زنده مرحله‌ای با پیش‌بارگذاری ۱۰۰ کپشن</option>
+        </select>
+      </label>
+      <label class="field">سطح کیفیت ترجمه هوش مصنوعی
+        <select id="translationQuality">
+          <option value="balanced">متعادل — ترجمه هر بلوک و بازبینی درون‌درخواستی</option>
+          <option value="deep">بسیار دقیق — بازبینی مستقل هر بلوک (کندتر)</option>
+        </select>
+      </label>
+      <label class="row line ai-live-setting">ترجمه زنده مرحله‌ای AI <span class="sw"><input type="checkbox" id="aiLiveMode"><i></i></span></label>
+      <div class="translation-note">ابتدا ۱۰۰ کپشن اول ترجمه و کامل اعتبارسنجی می‌شود؛ سپس زیرنویس با ویدیو آماده نمایش است و بلوک‌های بعدی در پس‌زمینه، به ترتیب و بدون هم‌پوشانی درخواست‌ها ترجمه می‌شوند. اگر ترجمه به زمان پخش نرسد، پخش در مرز بلوک بعدی مکث می‌کند و پس از آماده‌شدن ادامه می‌یابد.</div>
+      <label class="field">حوزه علمی / محور تخصصی
+        <select id="translationDomain">
+          <option value="auto">تشخیص خودکار از صفحه</option>
+          <option value="mathematics">ریاضیات، منطق و اثبات</option>
+          <option value="computer-science">علوم کامپیوتر و الگوریتم</option>
+          <option value="machine-learning">هوش مصنوعی و یادگیری ماشین</option>
+          <option value="physics">فیزیک و مهندسی</option>
+          <option value="engineering">مهندسی و علوم کاربردی</option>
+          <option value="general-academic">آموزش دانشگاهی عمومی</option>
+          <option value="general">عمومی / فیلم و مستند</option>
+        </select>
+      </label>
+      <label class="field">مجموعه / پلتفرم
+        <input id="translationCollection" type="text" maxlength="120" placeholder="مثلاً MIT OpenCourseWare">
+      </label>
+      <label class="field">عنوان دوره یا مجموعه درس‌ها
+        <input id="translationCourse" type="text" maxlength="160" placeholder="مثلاً 6.042J Mathematics for Computer Science">
+      </label>
+      <label class="field">نیم‌سال / سال / ویرایش دوره
+        <input id="translationPeriod" type="text" maxlength="100" placeholder="مثلاً Fall 2010 یا Spring 2025">
+      </label>
+      <label class="field">محوریت و دستور ترجمه
+        <textarea id="translationFocus" rows="3" maxlength="700" placeholder="مثلاً اصطلاحات نظریه گراف، استدلال‌های ریاضی و نام الگوریتم‌ها دقیق و یکدست باشند."></textarea>
+      </label>
+      <label class="field">واژه‌نامه اختصاصی (هر خط: اصطلاح مبدأ = معادل مطلوب)
+        <textarea id="translationGlossary" rows="4" maxlength="2200" placeholder="graph = گراف
+proof = برهان
+recurrence = رابطه بازگشتی"></textarea>
+      </label>
+      <div class="translation-note" id="translationNote">در حالت هوش مصنوعی، کل زیرنویس ابتدا در یک سند SRT محلی ذخیره می‌شود و سپس محتوای فایل برای ترجمه یکپارچه به مدل انتخابی ارسال می‌شود؛ هیچ ترجمه‌ای پیش از دریافت و اعتبارسنجی کامل روی ویدیو قرار نمی‌گیرد.</div>
+      <button id="openAiConfig" type="button" class="primary ai-config">⚙ انتخاب و اتصال مدل هوش مصنوعی</button>
+</details>
+    <label class="row line">پیش‌ترجمه کل ویدیو (با نوار پیشرفت) <span class="sw"><input type="checkbox" id="prefetchAll"><i></i></span></label>
+    <label class="row">حالت نمایش
+      <select id="mode">
+        <option value="both">اصل + ترجمه</option>
+        <option value="tr">فقط ترجمه</option>
+        <option value="orig">فقط اصل</option>
+      </select>
+    </label>
+    <label class="row">اندازه زیرنویس اصلی <output id="fsO"></output>
+      <input type="range" id="fontSize" min="14" max="44" step="1">
+    </label>
+    <label class="row">اندازه ترجمه <output id="trO"></output>
+      <input type="range" id="trSize" min="14" max="44" step="1">
+    </label>
+    <label class="row">شفافیت پس‌زمینه <output id="bgO"></output>
+      <input type="range" id="bgOpacity" min="0" max="1" step="0.05">
+    </label>
+    <label class="row">فاصله از پایین <output id="btO"></output>
+      <input type="range" id="bottom" min="20" max="220" step="5">
+    </label>
+  </section>
+
+  <section>
+    <div class="h">یادگیری</div>
+    <label class="row line">توقف ویدیو هنگام کلیک روی لغت <span class="sw"><input type="checkbox" id="pauseOnClick"><i></i></span></label>
+    <label class="row line">توقف خودکار در پایان هر جمله (Q) <span class="sw"><input type="checkbox" id="autoPause"><i></i></span></label>
+    <label class="row line">محو کردن ترجمه تا موس روی آن برود <span class="sw"><input type="checkbox" id="blurTr"><i></i></span></label>
+    <label class="row line">رنگی کردن لغات ذخیره‌شده <span class="sw"><input type="checkbox" id="highlightSaved"><i></i></span></label>
+    <label class="row line">پنهان‌کردن لغات ذخیره‌شده (تمرین یادآوری) <span class="sw"><input type="checkbox" id="cloze"><i></i></span></label>
+  </section>
+
+  <footer>
+    میانبرها در ویدیو: <kbd>A</kbd> جمله قبل · <kbd>D</kbd> جمله بعد · <kbd>R</kbd> تکرار جمله · <kbd>Q</kbd> توقف خودکار · <kbd>V</kbd> حالت نمایش
+  </footer>
+  <script src="common.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

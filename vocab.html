@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لغات من — مترجم زیرنویس ویدیوهای وب</title>
+<link rel="stylesheet" href="vocab.css">
+</head>
+<body>
+<header>
+  <h1>📚 لغات من</h1>
+  <div class="stats">
+    <span>کل: <b id="sTotal">0</b></span>
+    <span>موعد مرور: <b id="sDue">0</b></span>
+    <span>یادگرفته‌شده: <b id="sMastered">0</b></span>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="list" class="on">لغات</button>
+  <button data-tab="review">مرور (فلش‌کارت)</button>
+  <button data-tab="quiz">آزمون</button>
+  <button data-tab="tools">خروجی / ورودی</button>
+</nav>
+
+<main>
+  <!-- فهرست -->
+  <section id="tab-list">
+    <div class="bar">
+      <input id="q" type="search" placeholder="جستجو در لغت، ترجمه یا جمله…">
+      <select id="flt">
+        <option value="all">همه</option>
+        <option value="due">موعد مرور</option>
+        <option value="new">جدید</option>
+        <option value="learning">در حال یادگیری</option>
+        <option value="mastered">یادگرفته‌شده</option>
+      </select>
+      <select id="srt">
+        <option value="new">جدیدترین</option>
+        <option value="old">قدیمی‌ترین</option>
+        <option value="alpha">الفبایی</option>
+        <option value="box">سطح یادگیری</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- مرور -->
+  <section id="tab-review" hidden>
+    <div id="rvStart" class="center">
+      <p id="rvInfo"></p>
+      <button class="btn" id="rvDue">شروع مرور کارت‌های موعد‌رسیده</button>
+      <button class="btn ghost" id="rvAll">مرور همه لغات</button>
+    </div>
+    <div id="rvCard" hidden>
+      <div class="progress"><i id="rvBar"></i></div>
+      <div class="card" id="card">
+        <div class="front">
+          <div class="w" id="cWord"></div>
+          <button class="ic" id="cSpeak" title="تلفظ">🔊</button>
+          <div class="ctx" id="cCtx"></div>
+        </div>
+        <div class="back" id="cBack" hidden></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="cFlip">نمایش پاسخ (Space)</button>
+        <div id="cGrades" hidden>
+          <button class="btn bad" data-g="0">نمی‌دانستم (1)</button>
+          <button class="btn mid" data-g="1">سخت بود (2)</button>
+          <button class="btn good" data-g="2">می‌دانستم (3)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- آزمون -->
+  <section id="tab-quiz" hidden>
+    <div id="qzStart" class="center">
+      <p id="qzInfo"></p>
+      <button class="btn" id="qzGo">شروع آزمون ۱۰ سؤالی</button>
+    </div>
+    <div id="qzBody" hidden>
+      <div class="progress"><i id="qzBar"></i></div>
+      <div class="card"><div class="w" id="qzQ"></div><button class="ic" id="qzSpeak">🔊</button></div>
+      <div id="qzOpts" class="opts"></div>
+      <div id="qzNext" class="actions" hidden><button class="btn" id="qzNextBtn">بعدی</button></div>
+    </div>
+    <div id="qzEnd" class="center" hidden></div>
+  </section>
+
+  <!-- ابزارها -->
+  <section id="tab-tools" hidden>
+    <div class="tools">
+      <button class="btn" id="exJson">دانلود JSON (پشتیبان کامل)</button>
+      <button class="btn" id="exCsv">دانلود CSV (اکسل)</button>
+      <button class="btn" id="exAnki">دانلود Anki (TSV)</button>
+      <label class="btn ghost">وارد کردن JSON<input type="file" id="imp" accept=".json" hidden></label>
+      <button class="btn bad" id="clear">حذف همه لغات</button>
+    </div>
+    <p class="note">فایل Anki را از منوی File ← Import در Anki وارد کنید؛ ستون اول «روی کارت» و ستون دوم «پشت کارت» است.</p>
+  </section>
+</main>
+
+<script src="common.js"></script>
+<script src="vocab.js"></script>
+</body>
+</html>

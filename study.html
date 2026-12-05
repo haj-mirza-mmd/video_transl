@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>استودیو هوش مصنوعی — مترجم زیرنویس ویدیوهای وب</title>
+<link rel="stylesheet" href="vocab.css">
+<link rel="stylesheet" href="study.css">
+</head>
+<body>
+<header>
+  <h1>🧠 استودیو هوش مصنوعی <small id="vTitle"></small></h1>
+  <div class="hd-actions">
+    <label class="chk"><input type="checkbox" id="showTr"> ترجمه فارسی</label>
+    <button class="btn ghost light" id="openCfg">⚙ تنظیمات هوش مصنوعی</button>
+  </div>
+</header>
+
+<div class="panel ai-health" id="aiHealthPanel" aria-live="polite">
+  <div class="row health-head"><strong>پایش زنده هوش مصنوعی</strong><span id="selectedHealth" class="health-selected">ارائه‌دهنده: —</span><span id="healthChecked" class="meta2">در حال بررسی…</span><button class="btn ghost" id="healthRefresh" type="button">به‌روزرسانی وضعیت</button></div>
+  <div class="health-grid">
+    <div><b>Gemini Nano داخل Chrome</b><span id="nanoHealth" class="health-state">در حال بررسی…</span></div>
+    <div class="health-web"><b>نشست‌های حساب وب</b><div id="webHealth" class="web-health-list"><span class="health-state">در حال بررسی…</span></div></div>
+  </div>
+</div>
+
+<nav>
+  <button data-tab="sum" class="on">خلاصه</button>
+  <button data-tab="quiz">سوال و آزمون</button>
+  <button data-tab="tx">رونوشت زیرنویس</button>
+</nav>
+
+<main>
+  <div id="noVideo" class="center" hidden></div>
+
+  <section id="tab-sum">
+    <div class="panel">
+      <div class="row">
+        <label>حجم خلاصه
+          <select id="sumStyle"><option value="short">کوتاه</option><option value="detailed">مفصل</option></select>
+        </label>
+        <button class="btn" id="sumGo">ساخت خلاصه</button>
+        <button class="btn bad" id="sumStop" hidden>توقف</button>
+      </div>
+      <div class="prog" id="sumProg" hidden><div class="progress"><i id="sumBar"></i></div><div id="sumMsg" class="msg"></div></div>
+      <div id="sumWarn" class="warn" hidden></div>
+    </div>
+    <div id="sumOut"></div>
+  </section>
+
+  <section id="tab-quiz" hidden>
+    <div class="panel">
+      <h3>ساخت بانک سوال از زیرنویس</h3>
+      <div class="grid">
+        <label>تعداد سوال
+          <input type="number" id="qN" min="3" max="40" value="10">
+        </label>
+        <label>درجه سختی
+          <select id="qDiff">
+            <option value="mixed">ترکیبی (آسان، متوسط، سخت)</option>
+            <option value="easy">آسان — مستقیم در متن</option>
+            <option value="medium">متوسط — بازگویی یا ترکیب دو جمله</option>
+            <option value="hard">سخت — استنباط و علت‌ومعلول</option>
+          </select>
+        </label>
+        <label>سطح زبان سوال‌ها
+          <select id="qLevel"><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option></select>
+        </label>
+      </div>
+      <div class="row">
+        نوع سوال:
+        <label class="chk"><input type="checkbox" class="qt" value="mcq" checked> چهارگزینه‌ای</label>
+        <label class="chk"><input type="checkbox" class="qt" value="tf" checked> درست/غلط</label>
+        <label class="chk"><input type="checkbox" class="qt" value="cloze" checked> جای‌خالی</label>
+        <label class="chk"><input type="checkbox" class="qt" value="short"> پاسخ کوتاه</label>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="qVerify" checked> بازبینی دقیق (مدل فقط با شاهد جواب می‌دهد؛ کندتر ولی دقیق‌تر)</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="qGo">ساخت سوال‌ها</button>
+        <button class="btn bad" id="qStop" hidden>توقف</button>
+      </div>
+      <div class="prog" id="qProg" hidden><div class="progress"><i id="qBar"></i></div><div id="qMsg" class="msg"></div></div>
+      <div id="qWarn" class="warn" hidden></div>
+    </div>
+
+    <div class="panel">
+      <h3>آزمون <small id="bankInfo"></small></h3>
+      <div class="row">
+        <label>حالت
+          <select id="qMode">
+            <option value="all">همه سوال‌ها</option>
+            <option value="easy">فقط آسان</option>
+            <option value="medium">فقط متوسط</option>
+            <option value="hard">فقط سخت</option>
+            <option value="adaptive">تطبیقی (با عملکرد شما سخت‌تر/آسان‌تر می‌شود)</option>
+          </select>
+        </label>
+        <button class="btn" id="qStart">شروع آزمون</button>
+        <button class="btn ghost" id="qClear">پاک‌کردن بانک سوال</button>
+      </div>
+      <div id="hist" class="note"></div>
+      <div class="row export-row">
+        <button class="btn ghost" id="quizMd" type="button">دانلود سوال‌ها (Markdown)</button>
+        <button class="btn ghost" id="quizJson" type="button">دانلود بانک سوال (JSON)</button>
+        <button class="btn ghost" id="quizCsv" type="button">دانلود جدول (CSV)</button>
+      </div>
+    </div>
+
+    <div id="qzArea" hidden>
+      <div class="progress"><i id="qzBar"></i></div>
+      <div class="card q" id="qzCard"></div>
+      <div id="qzFeed" class="feed" hidden></div>
+      <div class="actions"><button class="btn" id="qzNext" hidden>بعدی</button></div>
+    </div>
+    <div id="qzEnd" class="center" hidden></div>
+  </section>
+
+  <section id="tab-tx" hidden>
+    <div class="bar"><input id="txQ" type="search" placeholder="جستجو در زیرنویس…"></div>
+    <div id="txList" class="txlist"></div>
+  </section>
+</main>
+
+<dialog id="cfgDlg">
+  <form method="dialog" id="cfgForm">
+    <h3>تنظیمات هوش مصنوعی</h3>
+    <p class="note">شرایط و سقف استفاده به هر سرویس بستگی دارد. کلیدهای API فقط در حافظه محلی همین مرورگر ذخیره می‌شوند. در حالت حساب وب، متن زیرنویس برای سرویس انتخاب‌شده ارسال می‌شود؛ ثبت‌نام/ورود در تب قابل‌مشاهده و در همان پروفایل Chrome انجام می‌شود و افزونه رمز عبور یا کوکی ورود را دریافت یا ذخیره نمی‌کند.</p>
+    <label>ارائه‌دهنده
+      <select id="cProv"></select>
+    </label>
+
+    <div class="pp" data-p="gemini">
+      <p>کلید رایگان: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (با حساب گوگل، بدون کارت). بهترین کیفیت رایگان؛ سقف روزانه در AI Studio دیده می‌شود.</p>
+      <label>کلید API <input type="password" id="gKey" autocomplete="off"></label>
+      <label>مدل <input id="gModel" list="mlist"></label>
+    </div>
+    <div class="pp" data-p="groq">
+      <p>کلید رایگان: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (ثبت‌نام با ایمیل یا گیت‌هاب). بسیار سریع، با سقف توکن در دقیقه.</p>
+      <label>کلید API <input type="password" id="rKey" autocomplete="off"></label>
+      <label>مدل <input id="rModel" list="mlist"></label>
+    </div>
+    <div class="pp" data-p="openrouter">
+      <p>کلید رایگان: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. فقط مدل‌های با پسوند <code>:free</code>؛ سقف حدود ۵۰ درخواست در روز (برای ویدیوی طولانی کم است؛ ترجیحاً Gemini/Groq).</p>
+      <label>کلید API <input type="password" id="oKey" autocomplete="off"></label>
+      <label>مدل <input id="oModel" list="mlist"></label>
+    </div>
+    <div class="pp" data-p="custom">
+      <p>برای Ollama یا LM Studio روی سیستم خودتان (کاملاً رایگان و آفلاین). برای Ollama ممکن است لازم باشد متغیر <code>OLLAMA_ORIGINS=chrome-extension://*</code> را تنظیم کنید.</p>
+      <label>آدرس پایه (/v1) <input id="cBase" dir="ltr"></label>
+      <label>کلید (اختیاری) <input type="password" id="cKey" autocomplete="off"></label>
+      <label>مدل <input id="cModel" list="mlist" dir="ltr"></label>
+    </div>
+    <div class="pp" data-p="nano">
+      <p>مدل داخلی Chrome (Gemini Nano)، جدا از Gemini وب و Gemini API. افزونه وضعیت خود مدل را با Prompt API می‌سنجد: آماده، قابل دریافت، در حال دریافت یا ناموجود. پشتیبانی زبان و سخت‌افزار را خود Chrome تعیین می‌کند.</p>
+      <div class="row"><button type="button" class="btn ghost" id="nanoCheck">بررسی وضعیت</button> <span id="nanoSt"></span></div>
+    </div>
+    <div class="pp web-provider" data-p="chatgpt">
+      <p>از حساب شخصی ChatGPT در تب واقعی Chrome استفاده می‌شود. روی «بازکردن صفحه ورود» بزنید و در خود سایت با ایمیل ثبت‌نام کنید یا وارد شوید؛ افزونه رمز عبور یا کوکی را نمی‌خواند.</p>
+      <div class="row"><button type="button" class="btn" data-web-connect="chatgpt">بازکردن سایت برای ورود/ثبت‌نام</button><button type="button" class="btn ghost" data-web-check="chatgpt">بررسی وضعیت</button><span id="webStatus-chatgpt" class="web-status">بررسی نشده</span></div>
+      <div class="row"><button type="button" class="btn ghost" id="enableChatgptCdp">بررسی مجوز ورودی پیشرفته Chrome</button><span id="chatgptCdpStatus" class="web-status">مجوز CDP هنگام نصب افزونه درخواست می‌شود؛ برای تشخیص ویرایشگر و تایپ واقعی Chrome استفاده می‌شود.</span></div>
+    </div>
+    <div class="pp web-provider" data-p="deepseek">
+      <p>اتصال از طریق رابط وب و نشست ورود واقعی DeepSeek در همین پروفایل Chrome انجام می‌شود؛ هیچ API Key لازم نیست.</p>
+      <div class="row"><button type="button" class="btn" data-web-connect="deepseek">بازکردن سایت برای ورود/ثبت‌نام</button><button type="button" class="btn ghost" data-web-check="deepseek">بررسی وضعیت</button><span id="webStatus-deepseek" class="web-status">بررسی نشده</span></div>
+    </div>
+    <div class="pp web-provider" data-p="geminiWeb">
+      <p>این گزینه رابط وب Gemini را با حساب گوگل شما به کار می‌گیرد؛ با Gemini API و Gemini Nano تفاوت دارد.</p>
+      <div class="row"><button type="button" class="btn" data-web-connect="geminiWeb">بازکردن سایت برای ورود/ثبت‌نام</button><button type="button" class="btn ghost" data-web-check="geminiWeb">بررسی وضعیت</button><span id="webStatus-geminiWeb" class="web-status">بررسی نشده</span></div>
+    </div>
+    <div class="pp web-provider" data-p="claude">
+      <p>از رابط وب Claude و نشست شخصی شما در تب اختصاصی استفاده می‌شود. ورود در خود سایت انجام می‌شود.</p>
+      <div class="row"><button type="button" class="btn" data-web-connect="claude">بازکردن سایت برای ورود/ثبت‌نام</button><button type="button" class="btn ghost" data-web-check="claude">بررسی وضعیت</button><span id="webStatus-claude" class="web-status">بررسی نشده</span></div>
+    </div>
+    <div class="pp web-provider" data-p="perplexity">
+      <p>اتصال رابط وب Perplexity با حساب شخصی؛ ممکن است سهمیه یا محدودیت‌های خود سایت بر ارسال خودکار اثر بگذارد.</p>
+      <div class="row"><button type="button" class="btn" data-web-connect="perplexity">بازکردن سایت برای ورود/ثبت‌نام</button><button type="button" class="btn ghost" data-web-check="perplexity">بررسی وضعیت</button><span id="webStatus-perplexity" class="web-status">بررسی نشده</span></div>
+    </div>
+
+    <datalist id="mlist"></datalist>
+    <div class="row">
+      <button type="button" class="btn ghost" id="cModels">بارگذاری فهرست مدل‌ها</button>
+      <button type="button" class="btn ghost" id="cTest">تست اتصال</button>
+      <span id="cMsg" class="msg"></span>
+    </div>
+    <div class="row">
+      <button class="btn" value="save" id="cSave">ذخیره</button>
+      <button class="btn ghost" value="cancel" formnovalidate>بستن</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="common.js"></script>
+<script src="ai.js"></script>
+<script src="study.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{
+  "manifest_version": 3,
+  "name": "مترجم زیرنویس و استودیوی هوش مصنوعی ویدیوها",
+  "short_name": "Video Subtitle AI",
+  "version": "1.17.0",
+  "description": "ترجمه زنده بدون توقف ویدیو: دریافت قطعی و جریانی پاسخ AI (کپشن‌به‌کپشن)، ذخیره‌ی هم‌زمان با تایم‌کد و همگام‌سازی آنی با پخش.",
+  "permissions": [
+    "alarms",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "debugger"
+  ],
+  "host_permissions": [
+    "https://translate.googleapis.com/*",
+    "https://translate.google.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.groq.com/*",
+    "https://openrouter.ai/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.deepseek.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "https://www.perplexity.ai/*",
+    "http://*/*",
+    "https://*/*",
+    "https://chat.openai.com/*",
+    "https://perplexity.ai/*",
+    "https://www.chatgpt.com/*",
+    "https://www.claude.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "مترجم زیرنویس ویدیوهای وب"
+  },
+  "options_page": "vocab.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "common.js",
+        "ai.js",
+        "live-sync-core.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

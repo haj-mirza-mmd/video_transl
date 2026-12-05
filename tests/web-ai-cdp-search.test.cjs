@@ -1,0 +1,24 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const adapter = fs.readFileSync(path.join(__dirname, '..', 'web-ai-adapter.js'), 'utf8');
+const background = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+
+assert.match(adapter, /function findEditorContainingText\(value\)/, 'DOM lookup finds a marker anywhere within a live editor, not only exact value');
+assert.match(adapter, /async function cleanupMarkerEverywhere\(marker/, 'DOM probe marker always gets a global clean-up pass');
+assert.match(adapter, /async function scrubLegacyProbeMarkers\(\)/, 'legacy marker from a previous extension version is recovered');
+assert.match(adapter, /findProbeMarkersInEditors\(\)/, 'legacy markers are scanned in live and hidden editable nodes across open shadow roots');
+assert.match(adapter, /const selector = 'textarea,input,\[contenteditable\]/, 'scan includes generic textarea/input/contenteditable/ARIA composer nodes');
+assert.match(adapter, /staleMarkersClean[\s\S]*cleanup-failed/, 'failed stale-marker cleanup blocks new submissions');
+assert.match(adapter, /const clean = insertionAttempted \? await cleanupMarkerEverywhere/, 'cleanup runs even on failed/early probe paths');
+const axProbeStart = background.indexOf('async function cdpAxProbe(send, finalText = null)');
+const markerInsertAt = background.indexOf("await send('Input.insertText', { text: marker });", axProbeStart);
+const attemptedAt = background.indexOf('insertionAttempted = true;', axProbeStart);
+assert.ok(axProbeStart >= 0 && attemptedAt >= 0 && markerInsertAt > attemptedAt, 'a possibly partial CDP insert always triggers marker cleanup');
+assert.match(background, /async function cdpCleanupMarkerEverywhere\(send, marker/, 'CDP marker cleanup searches all editable nodes');
+assert.match(background, /async function cdpDocumentHasMarker\(send, marker/, 'cleanup also checks rendered document/shadow-root text');
+assert.match(background, /async function cdpRemoveMarkerFromDocument\(send, marker/, 'fallback removes the exact marker even if AX textbox discovery misses the node');
+assert.match(background, /cdpRemoveMarkerFromNode\(send, found, marker\)/, 'CDP removes only the unique marker, preserving other text');
+assert.match(background, /if \(!cleaned\)[\s\S]*probe-cleanup-failed/, 'no next candidate is inspected until marker removal is confirmed');
+assert.match(background, /value\.includes\(marker\)/, 'marker search supports contenteditable formatting and nested text');
+console.log('web-ai-marker-cleanup: all assertions passed');
