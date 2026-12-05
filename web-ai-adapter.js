@@ -11,8 +11,8 @@
  */
 (() => {
   'use strict';
-  if (window.__YT_SUBTITLE_AI_BRIDGE_V10__ === 'v1.17') return;
-  window.__YT_SUBTITLE_AI_BRIDGE_V10__ = 'v1.17';
+  if (window.__YT_SUBTITLE_AI_BRIDGE_V10__ === 'v1.17.1') return;
+  window.__YT_SUBTITLE_AI_BRIDGE_V10__ = 'v1.17.1';
 
   const PROVIDER_BY_HOST = {
     'chatgpt.com': 'chatgpt',
@@ -116,7 +116,7 @@
     perplexity: ['textarea[placeholder]', '[role="textbox"]', '[contenteditable="true"]', 'textarea'],
   };
   const MESSAGE_SELECTORS = {
-    chatgpt: ['[data-message-author-role="assistant"]'],
+    chatgpt: ['[data-message-author-role="assistant"]', '[data-turn="assistant"]', 'article[data-turn="assistant"]', '[data-testid^="conversation-turn"] div.markdown', 'div.markdown.prose'],
     deepseek: ['.ds-markdown', '[data-role="assistant"]', '[class*="assistant-message"]'],
     geminiWeb: ['.model-response-text', 'message-content', '[class*="model-response"]', '[data-message-author-role="model"]'],
     claude: ['.font-claude-message', '[data-testid*="message"] .prose', '[data-testid*="message"]'],
@@ -869,30 +869,55 @@
     return '';
   }
 
-  async function waitForSubmission(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, timeoutMs = 6500) {
+  // v1.17.2: «ارسال شد» فقط وقتی پذیرفته می‌شود که کادر واقعاً خالی/تغییر کرده باشد، یا پیام کاربرِ تازه‌ای
+  // که نشانگر یکتای همین بلوک را دارد در صفحه ظاهر شود. شمارش پیام‌ها یا «در حال تولید» به‌تنهایی کافی نیست
+  // (در گفتگوی بازاستفاده‌شده، DOM مجازی‌سازی‌شده و نشانه‌های قدیمی خطای مثبت می‌دادند و پیام هرگز ارسال نمی‌شد).
+  function userMessageHasMarker(marker) {
+    const key = markerKey(marker);
+    if (!key) return false;
+    const found = [];
+    for (const selector of (USER_MESSAGE_SELECTORS[provider] || []).concat(['[data-message-author-role="user"]'])) found.push(...deepQueryAll(selector));
+    return found.some((el) => markerKey(elementText(el)).includes(key));
+  }
+  async function waitForSubmission(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, timeoutMs = 6500, marker = '') {
     const started = Date.now();
+    const expected = normalizeCompare(expectedPrompt);
     while (Date.now() - started < timeoutMs) {
       if (cancelled.has(requestId)) throw new DOMException('Aborted', 'AbortError');
       const currentEditor = findEditor() || editor || null;
+      let promptStillThere = false;
       if (currentEditor) {
         const value = normalizeCompare(elementText(currentEditor));
-        if (!value || value !== normalizeCompare(expectedPrompt)) return true;
+        if (!value) return true;
+        promptStillThere = value === expected;
+        if (!promptStillThere) return true;
       }
-      if (getUserMessageCount() > baselineUserCount || generationState().active) return true;
-      const currentAssistant = getAssistantTexts();
-      if (extractNewAssistantText(currentAssistant, baselineAssistant)) return true;
+      if (marker && userMessageHasMarker(marker)) return true;
+      if (!promptStillThere) {
+        if (getUserMessageCount() > baselineUserCount || generationState().active) return true;
+        if (extractNewAssistantText(getAssistantTexts(), baselineAssistant)) return true;
+      }
       await waitForDomChange(250);
     }
     return false;
   }
 
-  async function attemptSubmit(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, inputMethod = '') {
+  async function attemptSubmit(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, inputMethod = '', marker = '') {
     const attempts = [];
+    // v1.17.2: متن‌های بلند چند ثانیه طول می‌کشد تا دکمه‌ی ارسال فعال شود؛ قبلاً فقط ~۰٫۵ ثانیه صبر می‌شد.
+    if (editor) {
+      const waitStart = Date.now();
+      while (Date.now() - waitStart < 12000 && !findSendButton(findEditor() || editor)) {
+        if (cancelled.has(requestId)) throw new DOMException('Aborted', 'AbortError');
+        await waitForDomChange(250);
+      }
+      editor = findEditor() || editor;
+    }
     if (!editor) {
       attempts.push({ name: 'cdp-accessibility-enter', run: async () => { const result = await cdpRequest('pressEnter'); if (!result || !result.ok) throw new Error((result && result.error) || 'CDP Enter unavailable'); } });
     }
     const sendButton = editor ? findSendButton(editor) : null;
-    if (sendButton) attempts.push({ name: 'semantic-button', run: () => sendButton.click() });
+    if (sendButton) attempts.push({ name: 'semantic-button', run: () => { const fresh = findSendButton(findEditor() || editor) || sendButton; fresh.click(); } });
     const form = editor ? (editor.form || (editor.closest && editor.closest('form'))) : null;
     if (form && typeof form.requestSubmit === 'function') attempts.push({ name: 'form-requestSubmit', run: () => { const submitter = sendButton && String(sendButton.type || '').toLowerCase() === 'submit' ? sendButton : undefined; form.requestSubmit(submitter); } });
     // Real browser-level Enter is preferred over an untrusted synthetic KeyboardEvent.
@@ -909,7 +934,7 @@
     for (const attempt of attempts) {
       if (cancelled.has(requestId)) throw new DOMException('Aborted', 'AbortError');
       try { await attempt.run(); } catch (_) {}
-      if (await waitForSubmission(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, 6500)) return attempt.name;
+      if (await waitForSubmission(editor, expectedPrompt, baselineUserCount, baselineAssistant, requestId, 6500, marker)) return attempt.name;
       // Before trying another route verify that the prompt is still present and
       // no generation/message insertion started. Otherwise a delayed submit
       // could race with the fallback and duplicate the whole document.
@@ -917,7 +942,7 @@
       if (nowEditor) {
         const currentText = normalizeCompare(elementText(nowEditor));
         const stillHasPrompt = currentText.length > 0 && currentText === normalizeCompare(expectedPrompt);
-        if (!stillHasPrompt || generationState().active || getUserMessageCount() > baselineUserCount) return attempt.name;
+        if (!stillHasPrompt || (marker && userMessageHasMarker(marker))) return attempt.name;
       } else if (generationState().active || getUserMessageCount() > baselineUserCount || extractNewAssistantText(getAssistantTexts(), baselineAssistant)) {
         return attempt.name;
       }
@@ -940,6 +965,27 @@
     const norm = String(text).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     return new RegExp('(?:^|\\n)[ \\t>*#_`-]*' + id + '[ \\t.:)*_`]*\\n\\s*(?:\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{1,3}\\s*(?:-->|->|—>|–>|→|=>)').test(norm);
   }
+  // <pure:extractResponseFromPageText>
+  // v1.17.1: روش جایگزینِ مستقل از selector. اگر ChatGPT ساختار DOM را عوض کرده باشد، پاسخ از «متن صفحه»
+  // استخراج می‌شود: آخرین سرآیندِ کپشن اولِ درخواست (شناسه + تایم‌کد) تا انتهای گفتگو. اگر این برش هنوز
+  // بخشی از خودِ پرامپت کاربر باشد (نشانه‌های BEGIN/END_SOURCE_SRT)، رد می‌شود تا متن مبدأ هرگز ترجمه حساب نشود.
+  function extractResponseFromPageText(pageText, firstId) {
+    const original = String(pageText || '').replace(/\r\n?/g, '\n');
+    if (!firstId || !original) return '';
+    const norm = original.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const re = new RegExp('(?:^|\\n)[ \\t>*#_`-]*' + Number(firstId) + '[ \\t.:)*_`]*\\n\\s*(?:\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{1,3}\\s*(?:-->|->|—>|–>|→|=>)', 'g');
+    let last = -1, m;
+    while ((m = re.exec(norm)) !== null) { last = m.index + (norm[m.index] === '\n' ? 1 : 0); if (m[0].length === 0) re.lastIndex++; }
+    if (last < 0) return '';
+    const slice = original.slice(last).trim();
+    if (/BEGIN_SOURCE_SRT|END_SOURCE_SRT|EXPECTED CUE COUNT|TASK INPUT/.test(slice)) return '';
+    return slice;
+  }
+  // </pure:extractResponseFromPageText>
+  function pageFallbackResponse(firstId) {
+    const root = document.querySelector('main') || document.body;
+    return extractResponseFromPageText(root ? (root.innerText || '') : '', firstId);
+  }
   const MARKER_SETTLE_MS = 350;      // تثبیت کوتاه پس از دیدن نشانگر پایان
   const STALL_MS = 150000;           // اگر متن این‌قدر تغییر نکرد، پاسخ «گیر کرده» حساب می‌شود
   async function waitForResponse(baseline, requestId, timeoutMs, hints) {
@@ -953,11 +999,20 @@
     let idleSince = 0;
     let markerSince = 0;
     stage('waiting');
+    let lastFallbackAt = 0, fallbackCache = '', diagSent = false;
+    const readCandidate = (force) => {
+      const viaSelectors = extractNewAssistantText(getAssistantTexts(), baseline);
+      if (viaSelectors && hasCueHeader(viaSelectors, hints.firstId)) return viaSelectors;
+      const t = Date.now();
+      if (force || t - lastFallbackAt >= 400) { lastFallbackAt = t; try { fallbackCache = pageFallbackResponse(hints.firstId); } catch (_) { fallbackCache = ''; } }
+      return fallbackCache || viaSelectors;
+    };
     while (Date.now() - started < timeoutMs) {
       if (cancelled.has(requestId)) throw new DOMException('Aborted', 'AbortError');
       await waitForDomChange(150);
       const now = Date.now();
-      const candidate = extractNewAssistantText(getAssistantTexts(), baseline);
+      if (!latest && !diagSent && now - started > 25000) { diagSent = true; stage('no-response-dom'); }
+      const candidate = readCandidate(false);
       if (candidate && candidate !== latest) {
         latest = candidate;
         lastTextChangeAt = now;
@@ -971,7 +1026,7 @@
       if (hasCompletionMarker(latest, hints.completionMarker)) {
         if (!markerSince) { markerSince = now; stage('marker-seen'); partial(latest, true); }
         if (now - Math.max(markerSince, lastTextChangeAt) >= MARKER_SETTLE_MS) {
-          const again = extractNewAssistantText(getAssistantTexts(), baseline);
+          const again = readCandidate(true);
           if (!again || again === latest) return latest;
           latest = again; lastTextChangeAt = Date.now(); markerSince = 0; partial(latest, false);
         }
@@ -996,7 +1051,7 @@
       if (findContinueControl()) {
         throw new Error('سایت گزینه «Continue generating» نشان می‌دهد؛ پاسخ ناقص است (کپشن‌های کامل‌شده حفظ شد).');
       }
-      const finalCandidate = extractNewAssistantText(getAssistantTexts(), baseline);
+      const finalCandidate = readCandidate(true);
       if (!finalCandidate || finalCandidate !== latest) {
         if (finalCandidate) { latest = finalCandidate; lastTextChangeAt = Date.now(); idleSince = 0; partial(latest, false); }
         continue;
@@ -1110,6 +1165,17 @@
     const baselineUserCount = getUserMessageCount();
     const prompt = `${system}\n\n--- TASK INPUT ---\n${user}\n\nIMPORTANT: This is a new, isolated task. Ignore any earlier conversations. Follow the requested output schema exactly. Do not add a preface or markdown fences.`;
     stage('typing');
+    // v1.17.2: متن بازمانده از تلاش ناموفق قبلی باید پاک شود؛ ورودی CDP در محل نشانگر اضافه می‌کند و متن را خراب می‌کند.
+    if (editor) {
+      const stale = elementText(editor);
+      if (normalizeCompare(stale)) {
+        try { nativeClearEditor(editor); } catch (_) {}
+        await waitForDomChange(200);
+        const left = elementText(findEditor() || editor);
+        if (normalizeCompare(left)) { try { await cdpRequest('clearFocused', left); } catch (_) {} await waitForDomChange(300); }
+        editor = findEditor() || editor;
+      }
+    }
     const fillResult = await setEditorText(editor, prompt);
     editor = fillResult.editor || findEditor() || editor;
     let ready = false;
@@ -1135,7 +1201,7 @@
     try {
       submissionAttempted = true;
       stage('sending');
-      await attemptSubmit(refreshedEditor, prompt, baselineUserCount, baseline, requestId, fillResult.method);
+      await attemptSubmit(refreshedEditor, prompt, baselineUserCount, baseline, requestId, fillResult.method, payload.completionMarker || '');
       stage('sent', { submitted: true });
       const answer = await waitForResponse(baseline, requestId, Math.max(30000, Math.min(600000, Number(timeoutMs) || DEFAULT_TIMEOUT)), { completionMarker: payload.completionMarker, firstId: payload.firstId, lastId: payload.lastId, onStage: payload.onStage, onPartial: payload.onPartial });
       return { text: answer, provider, title: document.title, url: location.href, capturedAt: Date.now(), completionVerified: true };

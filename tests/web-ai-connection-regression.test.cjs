@@ -8,7 +8,7 @@ const adapter = fs.readFileSync(path.join(root, 'web-ai-adapter.js'), 'utf8');
 const study = fs.readFileSync(path.join(root, 'study.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'ai.js'), 'utf8');
 
-assert.equal(manifest.version, '1.17.0');
+assert.equal(manifest.version, '1.17.2');
 assert.ok(manifest.permissions.includes('scripting'));
 for (const origin of ['https://chat.openai.com/*','https://perplexity.ai/*','https://www.chatgpt.com/*','https://www.claude.ai/*']) {
   assert.ok(manifest.optional_host_permissions.includes(origin), `manifest allows requested alias ${origin}`);

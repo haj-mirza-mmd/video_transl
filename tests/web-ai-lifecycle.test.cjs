@@ -8,7 +8,7 @@ const study = fs.readFileSync(path.join(root, 'study.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'web-ai-adapter.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'ai.js'), 'utf8');
 
-assert.equal(manifest.version, '1.17.0');
+assert.equal(manifest.version, '1.17.2');
 assert.ok(manifest.optional_host_permissions.includes('https://chat.openai.com/*'));
 assert.ok(manifest.optional_host_permissions.includes('https://perplexity.ai/*'));
 assert.match(background, /function providerForUrl\(rawUrl\)/);

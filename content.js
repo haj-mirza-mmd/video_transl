@@ -966,7 +966,7 @@
             } else if (progress.phase === 'repair') {
               S.aiStatus = `بلوک ${windowNo}: ${progress.pendingCount} کپشن ناقص دوباره درخواست می‌شود (دور ${progress.round}).`;
             } else if (progress.phase === 'web-stage') {
-              const labels = { queued: 'در صف تب هوش مصنوعی', 'checking-page': 'بررسی صفحه', 'fresh-thread': 'آماده‌سازی گفتگو', typing: 'درج متن در کادر', sending: 'ارسال پیام', sent: 'ارسال شد؛ در انتظار پاسخ', waiting: 'دریافت زنده‌ی پاسخ', 'marker-seen': 'پایان پاسخ تأیید شد' };
+              const labels = { queued: 'در صف تب هوش مصنوعی', 'checking-page': 'بررسی صفحه', 'fresh-thread': 'آماده‌سازی گفتگو', typing: 'درج متن در کادر', sending: 'ارسال پیام', sent: 'ارسال شد؛ در انتظار پاسخ', waiting: 'دریافت زنده‌ی پاسخ', 'marker-seen': 'پایان پاسخ تأیید شد', 'no-response-dom': 'پاسخ در صفحه هنوز شناسایی نشد (در حال جست‌وجوی روش جایگزین)' };
               if (labels[progress.stage]) S.aiStatus = `بلوک ${windowNo}: ${labels[progress.stage]}…`;
             } else if (progress.phase === 'part-complete') {
               S.aiStatus = `بلوک ${windowNo}: بخش ${progress.part}/${progress.total} دریافت و اعمال شد.`;

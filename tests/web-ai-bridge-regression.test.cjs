@@ -8,7 +8,7 @@ const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
 const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
 const study = fs.readFileSync(path.join(root, 'study.js'), 'utf8');
 
-assert.equal(manifest.version, '1.17.0');
+assert.equal(manifest.version, '1.17.2');
 assert.ok(manifest.permissions.includes('debugger'), 'debugger is declared as a required permission because Chrome does not allow it as optional');
 assert.ok(!('optional_permissions' in manifest) || !manifest.optional_permissions.includes('debugger'), 'debugger is not incorrectly declared optional');
 
